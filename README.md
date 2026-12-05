@@ -1,5 +1,7 @@
 # Event Check-in QR
 
+> **Aplicação online:** [https://mvneves-dev.github.io/event-checkin-qr/](https://mvneves-dev.github.io/event-checkin-qr/)
+
 Credenciamento local com leitura real de QR Code, gestão de participantes e impressão de crachás em A4.
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=111) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=fff) ![Vite](https://img.shields.io/badge/Vite-8-5A5A5A?logo=vite&logoColor=fff) ![Tailwind_CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=fff) ![qrcode](https://img.shields.io/badge/qrcode-PNG-0D0E11) ![jsqr](https://img.shields.io/badge/jsqr-camera-15803D) ![License](https://img.shields.io/badge/license-MIT-green)
