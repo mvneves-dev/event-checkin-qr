@@ -1,0 +1,9 @@
+export type CategoriaIngresso='Geral'|'VIP'|'Palestrante'|'Staff'
+export type StatusParticipante='pendente'|'credenciado'|'cancelado'
+export interface Evento{id:string;nome:string;dataISO:string;horario:string;local:string;capacidade:number;ativo:boolean}
+export interface Participante{id:string;eventoId:string;nome:string;email:string;empresa:string;cargo:string;categoria:CategoriaIngresso;codigoIngresso:string;status:StatusParticipante;checkinEm:string|null;guiche:string|null}
+export type TipoLogPortaria='checkin'|'duplicado'|'cancelado'|'desfeito'
+export interface LogPortaria{id:string;eventoId:string;participanteId:string|null;participanteNome:string;codigoIngresso:string;tipo:TipoLogPortaria;criadoEm:string;guiche:string;mensagem:string}
+export type ResultadoValidacaoQR={tipo:'liberado';participante:Participante;log:LogPortaria}|{tipo:'duplicado';participante:Participante;logOriginal:LogPortaria;log:LogPortaria}|{tipo:'negado';motivo:'inexistente'|'outro-evento'|'cancelado';participante:Participante|null;log?:LogPortaria}
+export interface ConfigIA{apiKey:string;baseUrl:string;model:string}
+export interface EstadoEventos{eventos:Evento[];eventoAtivoId:string;participantes:Participante[];logsPortaria:LogPortaria[];configIA:ConfigIA}

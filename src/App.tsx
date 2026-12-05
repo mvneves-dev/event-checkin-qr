@@ -1,0 +1,20 @@
+import { useEffect, useRef, useState } from 'react'
+import { Sidebar, type Tela } from './components/Sidebar'
+import { ModalApi } from './components/ModalApi'
+import { Botao } from './components/Ui'
+import { PainelEvento } from './telas/PainelEvento'
+import { PortariaCheckin } from './telas/PortariaCheckin'
+import { Participantes } from './telas/Participantes'
+import { IngressosQR } from './telas/IngressosQR'
+import { assinarEstado, carregarEstado, salvarEstado } from './lib/nucleo'
+import { criarEstadoExemplo } from './lib/exemplos'
+import { gerarResumoOperacional } from './lib/ia'
+import type { EstadoEventos } from './lib/tipos'
+
+export default function App(){const[estado,setEstado]=useState<EstadoEventos>(()=>carregarEstado());const estadoRef=useRef(estado);estadoRef.current=estado;const[tela,setTela]=useState<Tela>('painel');const[api,setApi]=useState(false);const[aviso,setAviso]=useState('');const[eventoResumen,setEventoResumen]=useState(false)
+function atualizar(fn:(s:EstadoEventos)=>EstadoEventos):void{const next=fn(estadoRef.current);estadoRef.current=next;salvarEstado(next);setEstado(next)}
+function notificar(s:string):void{setAviso(s);window.setTimeout(()=>setAviso(''),4000)}
+useEffect(()=>assinarEstado(next=>{estadoRef.current=next;setEstado(next)}),[])
+useEffect(()=>{const restore=():void=>{const sample=criarEstadoExemplo();atualizar(()=>sample);setTela('painel');notificar('Dados de exemplo restaurados.')};window.addEventListener('eventos:restaurar',restore);return()=>window.removeEventListener('eventos:restaurar',restore)},[])
+async function resumo():Promise<void>{const evento=estado.eventos.find(e=>e.id===estado.eventoAtivoId);if(!evento)return;const people=estado.participantes.filter(p=>p.eventoId===evento.id);const logs=estado.logsPortaria.filter(l=>l.eventoId===evento.id);const ativos=people.filter(p=>p.status!=='cancelado');const presentes=people.filter(p=>p.status==='credenciado');const porCategoria:Record<string,{presentes:number;total:number}>={};for(const cat of ['Geral','VIP','Palestrante','Staff'])porCategoria[cat]={presentes:presentes.filter(p=>p.categoria===cat).length,total:ativos.filter(p=>p.categoria===cat).length};const hours=new Map<string,number>();logs.filter(l=>l.tipo==='checkin').forEach(l=>{const h=new Date(l.criadoEm).toLocaleTimeString('pt-BR',{hour:'2-digit'});hours.set(h,(hours.get(h)??0)+1)});const pico=[...hours.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]??'sem chegadas';setEventoResumen(true);try{const text=await gerarResumoOperacional(estado.configIA,{eventoNome:evento.nome,presentes:presentes.length,ativos:ativos.length,porCategoria,pendentes:people.filter(p=>p.status==='pendente').length,cancelados:people.filter(p=>p.status==='cancelado').length,duplicidadesBloqueadas:logs.filter(l=>l.tipo==='duplicado').length,picoChegada:pico});notificar(text)}catch(e){notificar(e instanceof Error?e.message:'Não foi possível gerar o resumo.')}finally{setEventoResumen(false)}}
+const shared={estado,atualizar,notificar};return<div className="flex h-full min-h-0 overflow-hidden bg-[var(--bg-app)]"><Sidebar estado={estado} tela={tela} navegar={setTela} atualizar={atualizar} onRestaurar={setEstado} abrirIA={()=>setApi(true)}/><main className="min-w-0 flex-1 overflow-hidden pt-10 lg:pt-0">{tela==='painel'&&<PainelEvento estado={estado} navegar={setTela} notificar={notificar} resumoIA={()=>void resumo()}/ >}{tela==='portaria'&&<PortariaCheckin {...shared}/ >}{tela==='participantes'&&<Participantes {...shared}/ >}{tela==='ingressos'&&<IngressosQR estado={estado} notificar={notificar}/ >}</main>{aviso&&<div className="fixed bottom-4 right-4 z-[60] max-w-md rounded-md border border-[var(--border-strong)] bg-white px-4 py-3"><div className="flex items-start justify-between gap-3"><span>{aviso}</span><Botao onClick={()=>setAviso('')}>Fechar</Botao></div></div>}{api&&<ModalApi config={estado.configIA} salvar={configIA=>atualizar(s=>({...s,configIA}))} fechar={()=>setApi(false)}/ >}{eventoResumen&&<span className="sr-only" aria-live="polite">Gerando resumo operacional</span>}</div>}
